@@ -1,11 +1,30 @@
 {
   "name": "book-tracker",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": false,
   "type": "module",
-  "description": "BookTracker — personal reading tracker: library, ISBN/ASIN lookup, read log, calendar, session timer, XP levels & badges, shareable reading recap cards. SQLite (node:sqlite), zero npm dependencies.",
+  "description": "BookTracker — personal reading tracker (Vue 3 + Vite + shadcn-vue + SQLite): library, ISBN/ASIN lookup, read log, calendar, session timer, notes, XP levels, badges & missions, shareable recap cards.",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "start": "node server.mjs"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-vue-next": "^0.525.0",
+    "reka-ui": "^2.3.1",
+    "tailwind-merge": "^3.3.1",
+    "vue": "^3.5.17"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7",
+    "vite": "^7.0.4"
   },
   "engines": {
     "node": ">=22.5 (node:sqlite)"

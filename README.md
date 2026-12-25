@@ -49,6 +49,27 @@ node server.mjs        # http://127.0.0.1:8788  (data/books.db)
 
 Env: `PORT` (8788), `HOST` (127.0.0.1), `DATA_DIR` (`./data`).
 
+## Stack
+
+- **Frontend:** Vue 3 + Vite + Tailwind CSS 3, shadcn-vue
+  (`src/components/ui/`: Button, Card, Badge, Input, Label, Select, Tabs,
+  Dialog, Textarea, Progress), lucide-vue-next.
+- **Backend:** `server.mjs` — zero npm dependencies at runtime; serves the
+  built `dist/` (Vite build) plus the JSON APIs.
+- **Database:** **SQLite** via `node:sqlite` (Node ≥ 22.5), file
+  `data/books.db`, tabel `users`, `sessions`, `books`, `logs`, `notes`.
+
+## Run locally (frontend)
+
+```bash
+npm install
+npm run dev        # Vite dev server http://localhost:5173 (API ter-proxy ke :8788)
+node server.mjs    # backend di http://127.0.0.1:8788
+```
+
+Env: `PORT` (8788), `HOST` (127.0.0.1), `DATA_DIR` (`./data`).
+Build: `npm run build` → `dist/` (server serves `dist/` when present).
+
 ## Docker — pull & host on your server
 
 The image `ghcr.io/ronank7z/book-tracker:latest` is built and published to

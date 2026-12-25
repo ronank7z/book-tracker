@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 44 33% 96%;
+    --foreground: 28 18% 14%;
+    --card: 40 40% 99%;
+    --card-foreground: 28 18% 14%;
+    --popover: 40 40% 99%;
+    --popover-foreground: 28 18% 14%;
+    --primary: 151 42% 22%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 44 30% 92%;
+    --secondary-foreground: 28 18% 20%;
+    --muted: 44 28% 92%;
+    --muted-foreground: 30 10% 46%;
+    --accent: 38 72% 90%;
+    --accent-foreground: 32 60% 26%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 26% 86%;
+    --input: 40 26% 84%;
+    --ring: 151 42% 30%;
+    --radius: 0.75rem;
+  }
+  * { border-color: hsl(var(--border)); }
+  body { @apply bg-background text-foreground; font-family: Inter, system-ui, sans-serif; }
+}
+
+/* calendar heat intensity (BookTracker) */
+.cal-lv0 { background: hsl(var(--card)); }
+.cal-lv1 { background: #e9f4e4; }
+.cal-lv2 { background: #cde6c2; }
+.cal-lv3 { background: #a5d69a; }
+.cal-lv4 { background: #74bc63; color: #fff; }
+.cal-lv5 { background: hsl(var(--primary)); color: #fff; }
