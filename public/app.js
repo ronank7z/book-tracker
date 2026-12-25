@@ -93,7 +93,7 @@ $('mainTabs').addEventListener('click', (e) => {
   if (!btn) return;
   state.view = btn.dataset.view;
   document.querySelectorAll('#mainTabs .tab').forEach((t) => t.classList.toggle('active', t === btn));
-  ['dashboard', 'library', 'log', 'recap'].forEach((v) => $('view-' + v).classList.toggle('hidden', v !== state.view));
+  ['dashboard', 'library', 'log', 'progress', 'recap'].forEach((v) => $('view-' + v).classList.toggle('hidden', v !== state.view));
   if (state.view === 'recap') loadRecap();
   if (state.view === 'log') renderCalendar();
   window.scrollTo({ top: 0 });
@@ -146,6 +146,8 @@ function renderDashboard() {
     `<div class="badge ${b.earned ? 'earned' : 'locked'}" title="${esc(b.desc)} — worth ${b.xp} XP"><div class="bi">${b.icon}</div><div class="bn">${esc(b.name)}</div><div class="bd">${esc(b.desc)}</div><div class="bd" style="color:#8a5a12;font-weight:700">+${b.xp} XP${b.earned ? ' · Earned ✓' : ''}</div></div>`
   ).join('');
   renderMissions();
+  renderHeroBooks();
+  renderMiniPanels();
   $('currentlyReading').innerHTML = s.currentlyReading.length
     ? s.currentlyReading.map((b) => `
       <div class="log-item">
@@ -160,6 +162,76 @@ function renderDashboard() {
     ? s.recentLogs.map((l) => `<div class="log-item"><span class="when">${esc(l.date)}</span><span class="what"><b>${esc(l.bookTitle)}</b> — ${l.minutes ? fmtMinutes(l.minutes) : ''}${l.minutes && l.pages ? ' · ' : ''}${l.pages ? l.pages + 'p' : ''}${l.note ? ` <span class="muted">“${esc(l.note)}”</span>` : ''}</span></div>`).join('')
     : '<p class="muted">No sessions yet — start the timer or log a session below.</p>';
   renderMiniCalendar($('dashCalendar'), new Date());
+}
+
+/* ---------------- hero books + mini panels ---------------- */
+function heroBookHTML(label, icon, book, statLine) {
+  const pct = book.pages > 0 ? Math.min(100, Math.round((book.currentPage / book.pages) * 100)) : 0;
+  return `
+    <div class="hero-label">${icon} ${label}</div>
+    <div class="hero-body">
+      <div class="hero-cover">${book.coverUrl ? `<img data-cover="${esc(book.title)}" src="${esc(book.coverUrl)}" alt="">` : `<span class="initial">${esc((book.title || '?').charAt(0).toUpperCase())}</span>`}</div>
+      <div class="hero-info">
+        <div class="hero-title">${esc(book.title)}</div>
+        <div class="muted">${esc(book.author || 'Unknown author')}${book.genre ? ' · ' + esc(book.genre) : ''} <span class="status-badge st-${book.status}">${STATUS_LABEL[book.status] || book.status}</span>${book.rating ? ` <span class="stars">${stars(book.rating)}</span>` : ''}</div>
+        <div class="hero-stat">${statLine}</div>
+        ${book.pages > 0 ? `<div class="progress"><div style="width:${pct}%"></div></div><div class="muted small">Page ${book.currentPage} / ${book.pages} (${pct}%)</div>` : ''}
+        <div class="hero-actions">
+          <button class="btn small primary" data-hero-timer="${book.id}">⏱ Read</button>
+          <button class="btn small" data-hero-log="${book.id}">＋ Log session</button>
+          <button class="btn small ghost" data-hero-detail="${book.id}">Details</button>
+        </div>
+      </div>
+    </div>`;
+}
+function wireHeroButtons(root) {
+  hookCoverFallbacks(root);
+  root.querySelectorAll('[data-hero-detail]').forEach((el) => el.onclick = () => openDetail(Number(el.dataset.heroDetail)));
+  root.querySelectorAll('[data-hero-log]').forEach((el) => el.onclick = () => openLogForm({ bookId: Number(el.dataset.heroLog) }));
+  root.querySelectorAll('[data-hero-timer]').forEach((el) => el.onclick = () => startTimerFor(Number(el.dataset.heroTimer)));
+}
+function renderHeroBooks() {
+  const s = state.stats; if (!s) return;
+  const latest = s.latestRead;
+  $('latestBookCard').innerHTML = latest
+    ? heroBookHTML('Latest read', '🕘', latest.book,
+        `Last session: <b>${esc(latest.log.date)}</b> · ${latest.log.minutes ? fmtMinutes(latest.log.minutes) : '0m'}${latest.log.pages ? ' · ' + latest.log.pages + ' pages' : ''}`)
+    : `<div class="hero-label">🕘 Latest read</div><p class="muted">No reading logged yet. Log a session or start the timer and your latest book will appear here.</p>
+       <div class="hero-actions"><button class="btn small primary" id="heroEmptyLog">＋ Log session</button></div>`;
+  const top = s.topBook;
+  $('topBookCard').innerHTML = top
+    ? heroBookHTML('Top book · all time', '🏆', top.book,
+        `<b>${fmtNum(top.pages)}</b> pages read · ${fmtMinutes(top.minutes)} · ${top.sessions} session${top.sessions === 1 ? '' : 's'}`)
+    : `<div class="hero-label">🏆 Top book · all time</div><p class="muted">Your most-read book will appear here once you log some pages.</p>
+       <div class="hero-actions"><button class="btn small ghost" data-goto="library">📖 Go to Library</button></div>`;
+  wireHeroButtons($('latestBookCard'));
+  wireHeroButtons($('topBookCard'));
+  const el = $('heroEmptyLog'); if (el) el.onclick = () => openLogForm({});
+}
+function renderMiniPanels() {
+  const s = state.stats; if (!s) return;
+  const daily = s.missions?.daily?.items || [];
+  $('miniMissions').innerHTML = daily.length
+    ? daily.map((m) => {
+        const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+        return `<div class="mini-mission ${m.completed ? 'completed' : ''}">
+          <div class="mini-mission-row"><span class="mini-mission-desc">${esc(m.desc)}</span><span class="mission-xp">+${m.xp}</span></div>
+          <div class="mission-progress"><div style="width:${pct}%"></div></div>
+          <div class="mission-bar-text">${fmtNum(Math.min(m.progress, m.target))}/${fmtNum(m.target)} ${esc(m.unit)}${m.completed ? ' · Done ✓' : ''}</div>
+        </div>`;
+      }).join('')
+      + `<p class="muted small" style="margin:8px 0 0">Weekly: ${s.missions.weekly.items.filter((m) => m.completed).length}/${s.missions.weekly.items.length} done · Monthly: ${s.missions.monthly.items.filter((m) => m.completed).length}/${s.missions.monthly.items.length} done</p>`
+    : '<p class="muted">No missions today.</p>';
+  const earned = s.badges.filter((b) => b.earned);
+  $('badgeCountMini').textContent = `(${earned.length}/${s.badges.length})`;
+  const pct = Math.round((earned.length / s.badges.length) * 100);
+  $('miniBadges').innerHTML = `
+    <div class="mission-progress"><div style="width:${pct}%"></div></div>
+    <div class="mini-badge-row">
+      ${earned.slice(0, 10).map((b) => `<span class="mini-badge" title="${esc(b.name)} — ${esc(b.desc)} (+${b.xp} XP)">${b.icon}</span>`).join('')}
+      ${earned.length > 10 ? `<span class="muted small">+${earned.length - 10} more</span>` : ''}
+      ${earned.length === 0 ? '<span class="muted small">No badges yet — log a session to earn your first!</span>' : ''}
+    </div>`;
 }
 
 /* ---------------- missions ---------------- */
@@ -235,6 +307,10 @@ function switchView(v) {
   const btn = document.querySelector(`#mainTabs [data-view="${v}"]`);
   if (btn) btn.click();
 }
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-goto]');
+  if (go) switchView(go.dataset.goto);
+});
 function renderCalendar() {
   const c = state.calCursor;
   $('calTitle').textContent = c.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });

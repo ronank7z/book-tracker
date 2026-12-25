@@ -502,6 +502,24 @@ function computeStats(username, clientToday = '') {
     const e = (byMonth[m] ||= { minutes: 0, pages: 0, sessions: 0 });
     e.minutes += l.minutes; e.pages += l.pages; e.sessions += 1;
   }
+  /* hero books: latest read (most recent log) + top book (most pages logged) */
+  const bookById = new Map(books.map((b) => [b.id, b]));
+  const perBook = new Map();
+  for (const l of logs) {
+    const e = perBook.get(l.book_id) || { pages: 0, minutes: 0, sessions: 0 };
+    e.pages += l.pages; e.minutes += l.minutes; e.sessions += 1;
+    perBook.set(l.book_id, e);
+  }
+  let topEntry = null;
+  for (const [bid, agg] of perBook) {
+    if (!topEntry || agg.pages > topEntry.agg.pages || (agg.pages === topEntry.agg.pages && agg.minutes > topEntry.agg.minutes)) topEntry = { bid, agg };
+  }
+  const latestRead = logs.length && bookById.get(logs[0].book_id)
+    ? { book: bookOut(bookById.get(logs[0].book_id)), log: logOut(logs[0]) }
+    : null;
+  const topBook = topEntry && bookById.get(topEntry.bid)
+    ? { book: bookOut(bookById.get(topEntry.bid)), ...topEntry.agg }
+    : null;
   const genreCounts = {};
   for (const b of books) if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
   const authorCounts = {};
@@ -523,6 +541,8 @@ function computeStats(username, clientToday = '') {
     topAuthors: Object.entries(authorCounts).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5),
     recentLogs: logs.slice(0, 8).map(logOut),
     currentlyReading: books.filter((b) => b.status === 'reading').map(bookOut),
+    latestRead,
+    topBook,
   };
 }
 

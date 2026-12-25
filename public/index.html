@@ -39,6 +39,7 @@
       <button data-view="dashboard" class="tab active">🏠 Dashboard</button>
       <button data-view="library" class="tab">📖 Library</button>
       <button data-view="log" class="tab">🗓️ Read Log</button>
+      <button data-view="progress" class="tab">🏆 Progress</button>
       <button data-view="recap" class="tab">🎴 Recap Card</button>
     </nav>
     <div class="userbox">
@@ -51,6 +52,10 @@
 
   <!-- Dashboard -->
   <main id="view-dashboard" class="view">
+    <div class="hero-grid">
+      <section class="card hero-card" id="latestBookCard"></section>
+      <section class="card hero-card" id="topBookCard"></section>
+    </div>
     <section class="card level-card">
       <div class="level-left">
         <div class="level-num" id="levelNum">Lv 1</div>
@@ -66,16 +71,18 @@
 
     <section class="tiles" id="statTiles"></section>
 
-    <section class="card">
-      <h2>🎯 Missions <span class="muted small" id="missionSummary"></span></h2>
-      <div id="missionsWrap"></div>
-      <p class="muted small">Missions complete automatically when your progress reaches the target — the XP is added instantly. Harder missions pay more: Daily 10–50 XP · Weekly 30–150 XP · Monthly 200–400 XP.</p>
-    </section>
-
     <div class="grid-2">
-      <section class="card">
-        <h2>🏅 Badges <span class="muted small" id="badgeCount"></span></h2>
-        <div id="badgeGrid" class="badge-grid"></div>
+      <section class="card mini-panel">
+        <div class="mini-head">
+          <h2 style="margin:0">🎯 Missions</h2>
+          <button class="btn ghost small" data-goto="progress">Details →</button>
+        </div>
+        <div id="miniMissions"></div>
+        <div class="mini-head" style="margin-top:18px">
+          <h2 style="margin:0">🏅 Badges <span class="muted small" id="badgeCountMini"></span></h2>
+          <button class="btn ghost small" data-goto="progress">Details →</button>
+        </div>
+        <div id="miniBadges"></div>
       </section>
       <section class="card">
         <h2>📕 Currently Reading</h2>
@@ -143,6 +150,19 @@
         <div id="fullLogList"></div>
       </section>
     </div>
+  </main>
+
+  <!-- Progress: full missions & badges -->
+  <main id="view-progress" class="view hidden">
+    <section class="card">
+      <h2>🎯 Missions <span class="muted small" id="missionSummary"></span></h2>
+      <div id="missionsWrap"></div>
+      <p class="muted small">Missions complete automatically when your progress reaches the target — the XP is added instantly. Harder missions pay more: Daily 10–50 XP · Weekly 30–150 XP · Monthly 200–400 XP.</p>
+    </section>
+    <section class="card">
+      <h2>🏅 Badges <span class="muted small" id="badgeCount"></span></h2>
+      <div id="badgeGrid" class="badge-grid"></div>
+    </section>
   </main>
 
   <!-- Recap -->

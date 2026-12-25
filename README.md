@@ -27,6 +27,8 @@ registration) — every member gets their own shelf. **SQLite** storage
   survives page refresh (`localStorage`). *Finish & log* drops the elapsed
   minutes straight into the read log.
 - **Notes** — per-book notes with optional page number, editable/deletable.
+- **Dashboard** — Latest Read and Top Book hero cards first, then level,
+  stats, and compact missions/badges panels (full detail in the Progress tab).
 - **Levels, badges & missions** — XP: 1/min read · 2/page · +50 per finished
   book · +5 per note, plus one-time **badge XP** (10–400 by difficulty) and
   **mission XP**: deterministic daily (10–50 XP), weekly (30–150 XP) and
