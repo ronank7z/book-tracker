@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookTracker — Read more, level up</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<div id="authScreen" class="auth-wrap hidden">
+  <div class="auth-card">
+    <div class="logo-big">📚</div>
+    <h1>BookTracker</h1>
+    <p class="auth-sub" id="authSub">Log in to your reading shelf.</p>
+    <div class="auth-tabs">
+      <button type="button" id="tabLogin" class="seg-btn active">Log in</button>
+      <button type="button" id="tabRegister" class="seg-btn">New member</button>
+    </div>
+    <form id="authForm">
+      <label>Username</label>
+      <input id="authUsername" autocomplete="username" required placeholder="e.g. reader_01">
+      <label>Password</label>
+      <input id="authPassword" type="password" autocomplete="current-password" required placeholder="Min. 8 characters">
+      <div id="authError" class="form-error hidden"></div>
+      <button type="submit" class="btn primary big" id="authSubmit">Log in</button>
+    </form>
+    <p class="auth-hint" id="authHint">New here? Switch to <b>New member</b> and create your free account — your shelf, XP and badges are saved per user.</p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appScreen" class="hidden">
+  <header class="topbar">
+    <div class="brand">📚 BookTracker</div>
+    <nav class="tabs" id="mainTabs">
+      <button data-view="dashboard" class="tab active">🏠 Dashboard</button>
+      <button data-view="library" class="tab">📖 Library</button>
+      <button data-view="log" class="tab">🗓️ Read Log</button>
+      <button data-view="recap" class="tab">🎴 Recap Card</button>
+    </nav>
+    <div class="userbox">
+      <span id="headerLevel" class="level-pill" title="Your level"></span>
+      <span id="headerUser"></span>
+      <button id="changePwBtn" class="btn ghost small">Password</button>
+      <button id="logoutBtn" class="btn ghost small">Log out</button>
+    </div>
+  </header>
+
+  <!-- Dashboard -->
+  <main id="view-dashboard" class="view">
+    <section class="card level-card">
+      <div class="level-left">
+        <div class="level-num" id="levelNum">Lv 1</div>
+        <div>
+          <div class="level-title" id="levelTitle">Novice Reader</div>
+          <div class="muted" id="levelXpText"></div>
+          <div class="xp-bar"><div id="xpFill" class="xp-fill"></div></div>
+          <div class="muted small" id="xpRules">XP: 1 per minute read · 2 per page · +50 per finished book · +5 per note</div>
+        </div>
+      </div>
+      <div class="streak-box"><span id="streakNum">0</span><small>day streak 🔥</small><small id="streakBest" class="muted"></small></div>
+    </section>
+
+    <section class="tiles" id="statTiles"></section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>🏅 Badges <span class="muted small" id="badgeCount"></span></h2>
+        <div id="badgeGrid" class="badge-grid"></div>
+      </section>
+      <section class="card">
+        <h2>📕 Currently Reading</h2>
+        <div id="currentlyReading"><p class="muted">Nothing in progress. Pick a book from your library and press “Read”.</p></div>
+        <h2 style="margin-top:20px">🕘 Recent activity</h2>
+        <div id="recentLogs"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>🗓️ This month</h2>
+      <div id="dashCalendar" class="mini-calendar"></div>
+      <p class="muted small">Darker green = more minutes read that day. Open the Read Log tab for the full calendar.</p>
+    </section>
+  </main>
+
+  <!-- Library -->
+  <main id="view-library" class="view hidden">
+    <section class="card">
+      <h2>Add a book — by ISBN / ASIN lookup, or manually</h2>
+      <div class="lookup-row">
+        <input id="lookupCode" placeholder="ISBN (978…) or ASIN (B0…) — e.g. 9780132350884" class="grow">
+        <button id="lookupBtn" class="btn primary" type="button">🔍 Look up</button>
+      </div>
+      <div class="lookup-row">
+        <input id="titleSearch" placeholder="Search by title or author…" class="grow">
+        <button id="titleSearchBtn" class="btn" type="button">Search title</button>
+      </div>
+      <div id="lookupResults" class="lookup-results"></div>
+      <p class="muted small">Lookup fills title, author, cover, pages &amp; publisher automatically — everything stays editable before saving. No match? Just add it manually below.</p>
+      <button id="addBookBtn" class="btn primary">➕ Add book manually</button>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <input id="libSearch" placeholder="Filter your shelf by title, author, ISBN, ASIN…" class="grow">
+        <div class="chips" id="statusChips">
+          <button data-status="" class="chip active">All</button>
+          <button data-status="want" class="chip">Want to read</button>
+          <button data-status="reading" class="chip">Reading</button>
+          <button data-status="finished" class="chip">Finished</button>
+          <button data-status="dropped" class="chip">Dropped</button>
+        </div>
+      </div>
+      <div id="bookGrid" class="book-grid"></div>
+    </section>
+  </main>
+
+  <!-- Read log + calendar -->
+  <main id="view-log" class="view hidden">
+    <div class="grid-2">
+      <section class="card">
+        <div class="cal-head">
+          <button id="calPrev" class="btn ghost small">◀</button>
+          <h2 id="calTitle" style="margin:0"></h2>
+          <button id="calNext" class="btn ghost small">▶</button>
+          <button id="calToday" class="btn ghost small">Today</button>
+        </div>
+        <div id="calendar" class="calendar"></div>
+        <p class="muted small">Click a day to see (and add) its sessions.</p>
+        <div id="dayDetail"></div>
+      </section>
+      <section class="card">
+        <div class="toolbar"><h2 style="margin:0">Read log</h2><button id="addLogBtn2" class="btn primary small">➕ Log reading</button></div>
+        <div id="fullLogList"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Recap -->
+  <main id="view-recap" class="view hidden">
+    <section class="card">
+      <h2>🎴 Your reading recap — shareable card</h2>
+      <div class="toolbar wrap">
+        <div class="chips" id="recapPeriodChips">
+          <button data-period="month" class="chip active">This month</button>
+          <button data-period="year" class="chip">This year</button>
+          <button data-period="all" class="chip">All time</button>
+        </div>
+        <button id="recapPrev" class="btn ghost small">◀ Earlier period</button>
+        <button id="recapNext" class="btn ghost small">Later period ▶</button>
+        <span id="recapLabel" class="muted"></span>
+      </div>
+      <div id="recapSummary" class="recap-summary"></div>
+      <div class="recap-actions">
+        <button id="recapDownload" class="btn primary">⬇ Download PNG card</button>
+        <button id="recapShare" class="btn">🔗 Share card</button>
+        <button id="recapCopy" class="btn ghost">📋 Copy summary text</button>
+      </div>
+      <div class="recap-preview-wrap"><canvas id="recapCanvas" width="1080" height="1350"></canvas></div>
+      <p class="muted small">The card is generated from your stats for the selected period — download it as a PNG or share it straight to social apps.</p>
+    </section>
+  </main>
+</div>
+
+<!-- ============ SESSION TIMER ============ -->
+<div id="timerPanel" class="timer-panel hidden">
+  <button id="timerToggle" class="timer-toggle" type="button">⏱ <span id="timerToggleTime">Timer</span></button>
+  <div id="timerBody" class="timer-body hidden">
+    <label>Book</label>
+    <select id="timerBook"></select>
+    <div class="timer-clock" id="timerClock">00:00</div>
+    <label>Goal (optional)</label>
+    <div class="chips" id="timerGoals">
+      <button data-goal="0" class="chip active">None</button>
+      <button data-goal="15" class="chip">15m</button>
+      <button data-goal="25" class="chip">25m 🍅</button>
+      <button data-goal="50" class="chip">50m</button>
+      <button data-goal="90" class="chip">90m</button>
+    </div>
+    <div class="timer-btns">
+      <button id="timerStartPause" class="btn primary">▶ Start</button>
+      <button id="timerFinish" class="btn" disabled>Finish &amp; log</button>
+      <button id="timerDiscard" class="btn ghost" disabled>Discard</button>
+    </div>
+    <p class="muted small">Finishing logs the session to your read log and awards XP. The timer survives a page refresh.</p>
+  </div>
+</div>
+
+<!-- ============ BOOK FORM MODAL ============ -->
+<div id="bookModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="bookModalTitle">Add book</h2><button class="btn ghost small modal-close" data-close="bookModal">✕</button></div>
+    <form id="bookForm">
+      <input type="hidden" id="bfId">
+      <input type="hidden" id="bfSource">
+      <div class="form-grid">
+        <label class="span2">Title *<input id="bfTitle" required></label>
+        <label>Author<input id="bfAuthor"></label>
+        <label>Genre<input id="bfGenre" placeholder="Sci-fi, Memoir…"></label>
+        <label>ISBN<input id="bfIsbn" placeholder="978…"></label>
+        <label>ASIN<input id="bfAsin" placeholder="B0…"></label>
+        <label>Publisher<input id="bfPublisher"></label>
+        <label>Published year<input id="bfYear" type="number" min="0" max="2100"></label>
+        <label>Pages<input id="bfPages" type="number" min="0"></label>
+        <label>Current page<input id="bfCurrentPage" type="number" min="0"></label>
+        <label>Language<input id="bfLanguage" placeholder="en, id…"></label>
+        <label>Status
+          <select id="bfStatus">
+            <option value="want">Want to read</option>
+            <option value="reading">Reading</option>
+            <option value="finished">Finished</option>
+            <option value="dropped">Dropped</option>
+          </select>
+        </label>
+        <label>Your rating (0–5)
+          <select id="bfRating"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        </label>
+        <label class="span2">Cover URL<input id="bfCover" placeholder="https://…"></label>
+        <label class="span2">Description<textarea id="bfDescription" rows="3"></textarea></label>
+      </div>
+      <div class="cover-preview-row"><img id="bfCoverPreview" alt="" class="cover-preview hidden"><span class="muted small">Cover preview updates as you type/paste a URL or look up an ISBN.</span></div>
+      <div id="bookFormError" class="form-error hidden"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close="bookModal">Cancel</button>
+        <button type="submit" class="btn primary">Save book</button>
+        <button type="button" id="bookDeleteBtn" class="btn danger hidden">Delete book</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ BOOK DETAIL MODAL ============ -->
+<div id="detailModal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="modal-head"><h2 id="detailTitle">Book</h2><button class="btn ghost small modal-close" data-close="detailModal">✕</button></div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- ============ LOG FORM MODAL ============ -->
+<div id="logModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h2>Log a reading session</h2><button class="btn ghost small modal-close" data-close="logModal">✕</button></div>
+    <form id="logForm">
+      <label>Book<select id="lfBook" required></select></label>
+      <div class="form-grid">
+        <label>Date<input id="lfDate" type="date" required></label>
+        <label>Minutes read<input id="lfMinutes" type="number" min="0" placeholder="e.g. 45"></label>
+        <label>Pages read<input id="lfPages" type="number" min="0" placeholder="e.g. 32"></label>
+        <label>Note (optional)<input id="lfNote" placeholder="Favourite chapter, thoughts…"></label>
+      </div>
+      <p class="muted small" id="logXpHint">Earns XP: 1/min + 2/page (+50 when you finish the book).</p>
+      <div id="logFormError" class="form-error hidden"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close="logModal">Cancel</button>
+        <button type="submit" class="btn primary">Save session</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ CHANGE PASSWORD MODAL ============ -->
+<div id="pwModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h2>Change password</h2><button class="btn ghost small modal-close" data-close="pwModal">✕</button></div>
+    <form id="pwForm">
+      <label>Current password<input id="pwCurrent" type="password" required></label>
+      <label>New password<input id="pwNew" type="password" required></label>
+      <div id="pwError" class="form-error hidden"></div>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close="pwModal">Cancel</button><button type="submit" class="btn primary">Change</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script src="/app.js"></script>
+</body>
+</html>

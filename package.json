@@ -1,0 +1,13 @@
+{
+  "name": "book-tracker",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "BookTracker — personal reading tracker: library, ISBN/ASIN lookup, read log, calendar, session timer, XP levels & badges, shareable reading recap cards. SQLite (node:sqlite), zero npm dependencies.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=22.5 (node:sqlite)"
+  }
+}

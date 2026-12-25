@@ -1,0 +1,24 @@
+# BookTracker — on the server just run:
+#   docker compose pull && docker compose up -d
+# The image is published to GHCR by GitHub Actions on every push to main.
+# SQLite data lives in the named volume below and survives updates/restarts
+# (do NOT run `docker compose down -v` unless you want a fresh database).
+name: book-tracker
+
+services:
+  book-tracker:
+    image: ghcr.io/ronank7z/book-tracker:latest
+    pull_policy: always
+    container_name: book-tracker
+    restart: unless-stopped
+    ports:
+      - "8788:8788"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8788
+      DATA_DIR: /app/data
+    volumes:
+      - book-tracker-data:/app/data
+
+volumes:
+  book-tracker-data:
