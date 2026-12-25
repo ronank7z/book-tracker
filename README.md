@@ -27,9 +27,12 @@ registration) — every member gets their own shelf. **SQLite** storage
   survives page refresh (`localStorage`). *Finish & log* drops the elapsed
   minutes straight into the read log.
 - **Notes** — per-book notes with optional page number, editable/deletable.
-- **Levels & badges** — XP: 1/min read · 2/page · +50 per finished book ·
-  +5 per note. Levels Novice Reader → Legend of the Library, and 20 badges
-  (streaks 🔥, marathon, night owl 🦉, Genre Explorer, …).
+- **Levels, badges & missions** — XP: 1/min read · 2/page · +50 per finished
+  book · +5 per note, plus one-time **badge XP** (10–400 by difficulty) and
+  **mission XP**: deterministic daily (10–50 XP), weekly (30–150 XP) and
+  monthly (200–400 XP) missions at easy/normal/hard difficulty, with live
+  progress bars. Completing a mission or earning a badge awards its XP
+  automatically. Levels Novice Reader → Legend of the Library, 20 badges.
 - **Shareable recap card** — pick month / year / all-time, get a 1080×1350
   PNG card (canvas-generated) with your stats, top books and level.
   Download it or use the native share sheet.

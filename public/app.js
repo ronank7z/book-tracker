@@ -109,7 +109,7 @@ async function showApp(username) {
 }
 async function refreshAll() {
   const [stats, booksRes, logsRes] = await Promise.all([
-    api('/api/stats'), api('/api/books'), api('/api/logs'),
+    api(`/api/stats?today=${todayStr()}`), api('/api/books'), api('/api/logs'),
   ]);
   state.stats = stats; state.books = booksRes.books; state.logs = logsRes.logs;
   renderHeader(); renderDashboard(); renderLibrary(); renderCalendar(); renderFullLog();
@@ -143,8 +143,9 @@ function renderDashboard() {
   const earned = s.badges.filter((b) => b.earned).length;
   $('badgeCount').textContent = `(${earned}/${s.badges.length} earned)`;
   $('badgeGrid').innerHTML = s.badges.map((b) =>
-    `<div class="badge ${b.earned ? 'earned' : 'locked'}" title="${esc(b.desc)}"><div class="bi">${b.icon}</div><div class="bn">${esc(b.name)}</div><div class="bd">${esc(b.desc)}</div>${b.earned ? '<div class="bd" style="color:#8a5a12;font-weight:700">Earned ✓</div>' : ''}</div>`
+    `<div class="badge ${b.earned ? 'earned' : 'locked'}" title="${esc(b.desc)} — worth ${b.xp} XP"><div class="bi">${b.icon}</div><div class="bn">${esc(b.name)}</div><div class="bd">${esc(b.desc)}</div><div class="bd" style="color:#8a5a12;font-weight:700">+${b.xp} XP${b.earned ? ' · Earned ✓' : ''}</div></div>`
   ).join('');
+  renderMissions();
   $('currentlyReading').innerHTML = s.currentlyReading.length
     ? s.currentlyReading.map((b) => `
       <div class="log-item">
@@ -159,6 +160,42 @@ function renderDashboard() {
     ? s.recentLogs.map((l) => `<div class="log-item"><span class="when">${esc(l.date)}</span><span class="what"><b>${esc(l.bookTitle)}</b> — ${l.minutes ? fmtMinutes(l.minutes) : ''}${l.minutes && l.pages ? ' · ' : ''}${l.pages ? l.pages + 'p' : ''}${l.note ? ` <span class="muted">“${esc(l.note)}”</span>` : ''}</span></div>`).join('')
     : '<p class="muted">No sessions yet — start the timer or log a session below.</p>';
   renderMiniCalendar($('dashCalendar'), new Date());
+}
+
+/* ---------------- missions ---------------- */
+const DIFF_LABEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+function renderMissions() {
+  const s = state.stats; if (!s?.missions) return;
+  const groups = [
+    ['daily', '☀️ Daily missions'],
+    ['weekly', '📅 Weekly missions'],
+    ['monthly', '🗓️ Monthly missions'],
+  ];
+  $('missionSummary').textContent = s.missionTotals
+    ? `· +${fmtNum(s.missionTotals.xp)} XP earned from missions (${s.missionTotals.completed.daily + s.missionTotals.completed.weekly + s.missionTotals.completed.monthly} completed)`
+    : '';
+  $('missionsWrap').innerHTML = groups.map(([key, title]) => {
+    const g = s.missions[key];
+    if (!g) return '';
+    return `<div class="mission-group">
+      <h3>${title} <span class="muted small">· ${esc(g.periodLabel || '')}</span></h3>
+      <div class="mission-grid">
+      ${g.items.map((m) => {
+        const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+        return `<div class="mission-card ${m.completed ? 'completed' : ''}">
+          <div class="mission-desc">${esc(m.desc)}</div>
+          <div class="mission-meta">
+            <span class="diff-chip diff-${m.difficulty}">${DIFF_LABEL[m.difficulty] || m.difficulty}</span>
+            <span class="mission-xp">+${m.xp} XP</span>
+            ${m.completed ? '<span class="mission-done">Done ✓</span>' : ''}
+          </div>
+          <div class="mission-progress"><div style="width:${pct}%"></div></div>
+          <div class="mission-bar-text">${fmtNum(Math.min(m.progress, m.target))} / ${fmtNum(m.target)} ${esc(m.unit)}${m.completed ? ' — XP awarded!' : ''}</div>
+        </div>`;
+      }).join('')}
+      </div>
+    </div>`;
+  }).join('');
 }
 
 /* ---------------- calendar ---------------- */
@@ -459,10 +496,12 @@ async function openDetail(id) {
     $('noteAdd').onclick = async () => {
       const body = $('noteBody').value.trim();
       if (!body) { toast('Write a note first.', true); return; }
+      const beforeStats = state.stats;
       await api('/api/notes', { method: 'POST', body: JSON.stringify({ bookId: book.id, page: $('notePage').value, body }) });
       toast('Note saved ✍️ (+5 XP)');
       openDetail(book.id);
-      refreshAll();
+      await refreshAll();
+      rewardToasts(beforeStats).forEach((m) => toast(m));
     };
     $('detailBody').querySelectorAll('[data-note-del]').forEach((b) => b.onclick = async () => {
       if (!confirm('Delete this note?')) return;
@@ -510,11 +549,22 @@ function openLogForm({ bookId = null, date = '', minutes = '', pages = '' } = {}
   $('lfNote').value = '';
   openModal('logModal');
 }
+function rewardToasts(before) {
+  if (!before || !state.stats) return [];
+  const msgs = [];
+  const beforeBadges = new Set((before.badges || []).filter((b) => b.earned).map((b) => b.id));
+  state.stats.badges.filter((b) => b.earned && !beforeBadges.has(b.id)).forEach((b) => msgs.push(`🏅 Badge earned: ${b.name} (+${b.xp} XP)`));
+  const count = (s) => ['daily', 'weekly', 'monthly'].reduce((a, t) => a + (s.missionTotals?.completed?.[t] || 0), 0);
+  const diff = count(state.stats) - count(before);
+  if (diff > 0) msgs.push(`🎯 Mission${diff > 1 ? 's' : ''} completed — bonus XP awarded!`);
+  if (state.stats.level.level > (before.level?.level || 1)) msgs.push(`🎉 Level up! You are now Level ${state.stats.level.level} — ${state.stats.level.title}`);
+  return msgs.slice(0, 3);
+}
 $('logForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const bookId = Number($('lfBook').value);
   if (!bookId) { $('logFormError').textContent = 'Add a book to your library first.'; $('logFormError').classList.remove('hidden'); return; }
-  const beforeLevel = state.stats?.level?.level || 1;
+  const beforeStats = state.stats;
   try {
     const r = await api(`/api/books/${bookId}/logs`, {
       method: 'POST',
@@ -523,8 +573,8 @@ $('logForm').addEventListener('submit', async (e) => {
     closeModal('logModal');
     if (state.pendingTimerBook === bookId) { clearTimer(); state.pendingTimerBook = null; }
     await refreshAll();
-    const afterLevel = r.level?.level || state.stats?.level?.level;
-    if (afterLevel && afterLevel > beforeLevel) toast(`🎉 Level up! You are now Level ${afterLevel} — ${r.level.title}`);
+    const rewards = rewardToasts(beforeStats);
+    if (rewards.length) rewards.forEach((m) => toast(m));
     else if (r.book?.status === 'finished' && r.book?.finishedAt === $('lfDate').value) toast('🏁 Book finished! +50 XP');
     else toast('Session logged ✅ XP earned');
     if (state.detailId === bookId && !$('detailModal').classList.contains('hidden')) openDetail(bookId);

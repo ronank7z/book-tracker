@@ -225,7 +225,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(s) { return DATE_RE.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')); }
 
 /* ---------------- gamification: XP, levels, badges ---------------- */
-/* XP rules: 1 XP per reading minute, 2 XP per page logged, +50 XP per finished book, +5 XP per note. */
+/* XP rules: 1 XP per reading minute, 2 XP per page logged, +50 XP per finished book, +5 XP per note,
+ * plus one-time badge XP (10–400 by difficulty) and mission XP (daily 10–50, weekly 30–150, monthly 200–400). */
 function xpBreakdown(books, logs, notes) {
   const minutes = logs.reduce((a, l) => a + l.minutes, 0);
   const pages = logs.reduce((a, l) => a + l.pages, 0);
@@ -263,27 +264,28 @@ function dateStreaks(uniqueDatesAsc) {
   return { current, longest };
 }
 
+/* xp = bonus XP awarded once when the badge is earned (harder badge = more XP). */
 const BADGES = [
-  { id: 'first-steps',   icon: '🌱', name: 'First Steps',       desc: 'Log your first reading session' },
-  { id: 'lookup-hunter', icon: '🔍', name: 'Lookup Hunter',     desc: 'Add a book via ISBN/ASIN lookup' },
-  { id: 'hour-reader',   icon: '⏱️',  name: 'Hour Reader',       desc: 'Read 60+ minutes in one session' },
-  { id: 'marathon',      icon: '🏃', name: 'Marathon',          desc: '120+ minutes or 100+ pages in one day' },
-  { id: 'pages-100',     icon: '📖', name: 'Page Turner',       desc: 'Read 100 pages in total' },
-  { id: 'pages-500',     icon: '📚', name: 'Bookworm',          desc: 'Read 500 pages in total' },
-  { id: 'pages-1000',    icon: '🏆', name: 'Thousand Pages',    desc: 'Read 1,000 pages in total' },
-  { id: 'finisher-1',    icon: '✅', name: 'First Finish',      desc: 'Finish your first book' },
-  { id: 'finisher-5',    icon: '🎓', name: 'Quintet',           desc: 'Finish 5 books' },
-  { id: 'finisher-10',   icon: '🦉', name: 'Decade Reader',     desc: 'Finish 10 books' },
-  { id: 'finisher-25',   icon: '👑', name: 'Library Royalty',   desc: 'Finish 25 books' },
-  { id: 'streak-3',      icon: '🔥', name: 'On Fire',           desc: 'Read 3 days in a row' },
-  { id: 'streak-7',      icon: '🔥', name: 'Week Warrior',      desc: 'Read 7 days in a row' },
-  { id: 'streak-30',     icon: '🌟', name: 'Unstoppable',       desc: 'Read 30 days in a row' },
-  { id: 'weekend',       icon: '🌴', name: 'Weekend Warrior',   desc: 'Read on a Saturday or Sunday' },
-  { id: 'night-owl',     icon: '🦉', name: 'Night Owl',         desc: 'Log a session late at night (22:00–04:00)' },
-  { id: 'note-taker',    icon: '✍️',  name: 'Note Taker',        desc: 'Write 5 notes about your books' },
-  { id: 'explorer',      icon: '🧭', name: 'Genre Explorer',    desc: 'Read books from 3 different genres' },
-  { id: 'reviewer',      icon: '⭐', name: 'Reviewer',          desc: 'Give a book a star rating' },
-  { id: 'library-10',    icon: '📚', name: 'Collector',         desc: 'Have 10 books in your library' },
+  { id: 'first-steps',   icon: '🌱', name: 'First Steps',       desc: 'Log your first reading session', xp: 10 },
+  { id: 'lookup-hunter', icon: '🔍', name: 'Lookup Hunter',     desc: 'Add a book via ISBN/ASIN lookup', xp: 10 },
+  { id: 'reviewer',      icon: '⭐', name: 'Reviewer',          desc: 'Give a book a star rating', xp: 15 },
+  { id: 'weekend',       icon: '🌴', name: 'Weekend Warrior',   desc: 'Read on a Saturday or Sunday', xp: 20 },
+  { id: 'finisher-1',    icon: '✅', name: 'First Finish',      desc: 'Finish your first book', xp: 25 },
+  { id: 'library-10',    icon: '📚', name: 'Collector',         desc: 'Have 10 books in your library', xp: 25 },
+  { id: 'note-taker',    icon: '✍️',  name: 'Note Taker',        desc: 'Write 5 notes about your books', xp: 25 },
+  { id: 'explorer',      icon: '🧭', name: 'Genre Explorer',    desc: 'Read books from 3 different genres', xp: 30 },
+  { id: 'streak-3',      icon: '🔥', name: 'On Fire',           desc: 'Read 3 days in a row', xp: 30 },
+  { id: 'night-owl',     icon: '🦉', name: 'Night Owl',         desc: 'Log a session late at night (22:00–04:00)', xp: 30 },
+  { id: 'hour-reader',   icon: '⏱️',  name: 'Hour Reader',       desc: 'Read 60+ minutes in one session', xp: 40 },
+  { id: 'pages-100',     icon: '📖', name: 'Page Turner',       desc: 'Read 100 pages in total', xp: 40 },
+  { id: 'marathon',      icon: '🏃', name: 'Marathon',          desc: '120+ minutes or 100+ pages in one day', xp: 75 },
+  { id: 'streak-7',      icon: '🔥', name: 'Week Warrior',      desc: 'Read 7 days in a row', xp: 75 },
+  { id: 'pages-500',     icon: '📚', name: 'Bookworm',          desc: 'Read 500 pages in total', xp: 100 },
+  { id: 'finisher-5',    icon: '🎓', name: 'Quintet',           desc: 'Finish 5 books', xp: 100 },
+  { id: 'pages-1000',    icon: '🏆', name: 'Thousand Pages',    desc: 'Read 1,000 pages in total', xp: 200 },
+  { id: 'finisher-10',   icon: '🦉', name: 'Decade Reader',     desc: 'Finish 10 books', xp: 200 },
+  { id: 'streak-30',     icon: '🌟', name: 'Unstoppable',       desc: 'Read 30 days in a row', xp: 200 },
+  { id: 'finisher-25',   icon: '👑', name: 'Library Royalty',   desc: 'Finish 25 books', xp: 400 },
 ];
 function earnedBadges(ctx) {
   const c = ctx;
@@ -311,7 +313,158 @@ function earnedBadges(ctx) {
   };
   return BADGES.map((b) => ({ ...b, earned: !!checks[b.id] }));
 }
-function computeStats(username) {
+/* ---------------- missions: daily / weekly / monthly ----------------
+ * Deterministic per period (seeded by username+period): everyone sees the
+ * same missions for a given day/week/month. Progress comes from actual
+ * logs/notes/books in the period; completing a mission awards its XP once.
+ * XP by period × difficulty:
+ *   daily   easy 10 · normal 25 · hard 50
+ *   weekly  easy 30 · normal 75 · hard 150
+ *   monthly normal 200 · hard 400
+ */
+const MISSION_XP = {
+  daily: { easy: 10, normal: 25, hard: 50 },
+  weekly: { easy: 30, normal: 75, hard: 150 },
+  monthly: { normal: 200, hard: 400 },
+};
+const MISSION_SLOTS = { daily: ['easy', 'normal', 'hard'], weekly: ['easy', 'normal', 'hard'], monthly: ['normal', 'hard'] };
+const METRIC_UNIT = { minutes: 'min', pages: 'pages', sessions: 'sessions', notes: 'notes', finished: 'books finished', added: 'books added', activeDays: 'active days' };
+const MISSION_TEMPLATES = {
+  daily: [
+    { difficulty: 'easy', metric: 'minutes', target: 10, text: (t) => `Read ${t} minutes today` },
+    { difficulty: 'easy', metric: 'pages', target: 5, text: (t) => `Read ${t} pages today` },
+    { difficulty: 'easy', metric: 'sessions', target: 1, text: () => 'Log a reading session today' },
+    { difficulty: 'easy', metric: 'notes', target: 1, text: () => 'Write a note about a book today' },
+    { difficulty: 'normal', metric: 'minutes', target: 30, text: (t) => `Read ${t} minutes today` },
+    { difficulty: 'normal', metric: 'pages', target: 20, text: (t) => `Read ${t} pages today` },
+    { difficulty: 'normal', metric: 'sessions', target: 2, text: (t) => `Log ${t} reading sessions today` },
+    { difficulty: 'hard', metric: 'minutes', target: 60, text: (t) => `Read ${t} minutes today` },
+    { difficulty: 'hard', metric: 'pages', target: 40, text: (t) => `Read ${t} pages today` },
+    { difficulty: 'hard', metric: 'notes', target: 2, text: (t) => `Write ${t} notes about your books today` },
+  ],
+  weekly: [
+    { difficulty: 'easy', metric: 'minutes', target: 60, text: (t) => `Read ${t} minutes this week` },
+    { difficulty: 'easy', metric: 'pages', target: 50, text: (t) => `Read ${t} pages this week` },
+    { difficulty: 'easy', metric: 'sessions', target: 3, text: (t) => `Log ${t} reading sessions this week` },
+    { difficulty: 'normal', metric: 'minutes', target: 180, text: (t) => `Read ${t} minutes this week` },
+    { difficulty: 'normal', metric: 'pages', target: 100, text: (t) => `Read ${t} pages this week` },
+    { difficulty: 'normal', metric: 'notes', target: 3, text: (t) => `Write ${t} notes this week` },
+    { difficulty: 'normal', metric: 'added', target: 1, text: () => 'Add a new book to your library this week' },
+    { difficulty: 'hard', metric: 'minutes', target: 300, text: (t) => `Read ${t} minutes this week` },
+    { difficulty: 'hard', metric: 'pages', target: 200, text: (t) => `Read ${t} pages this week` },
+    { difficulty: 'hard', metric: 'finished', target: 1, text: () => 'Finish a book this week' },
+    { difficulty: 'hard', metric: 'activeDays', target: 5, text: (t) => `Read on ${t} different days this week` },
+  ],
+  monthly: [
+    { difficulty: 'normal', metric: 'minutes', target: 600, text: (t) => `Read ${t} minutes this month` },
+    { difficulty: 'normal', metric: 'pages', target: 300, text: (t) => `Read ${t} pages this month` },
+    { difficulty: 'normal', metric: 'sessions', target: 12, text: (t) => `Log ${t} reading sessions this month` },
+    { difficulty: 'normal', metric: 'finished', target: 1, text: () => 'Finish a book this month' },
+    { difficulty: 'normal', metric: 'activeDays', target: 12, text: (t) => `Read on ${t} different days this month` },
+    { difficulty: 'normal', metric: 'notes', target: 5, text: (t) => `Write ${t} notes this month` },
+    { difficulty: 'hard', metric: 'minutes', target: 1200, text: (t) => `Read ${t} minutes this month` },
+    { difficulty: 'hard', metric: 'pages', target: 500, text: (t) => `Read ${t} pages this month` },
+    { difficulty: 'hard', metric: 'finished', target: 3, text: (t) => `Finish ${t} books this month` },
+    { difficulty: 'hard', metric: 'activeDays', target: 20, text: (t) => `Read on ${t} different days this month` },
+  ],
+};
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const parseDS = (ds) => new Date(ds + 'T12:00:00Z');
+const fmtDS = (d) => d.toISOString().slice(0, 10);
+const addDaysDS = (ds, n) => { const d = parseDS(ds); d.setUTCDate(d.getUTCDate() + n); return fmtDS(d); };
+const mondayOf = (ds) => { const d = parseDS(ds); return addDaysDS(ds, -((d.getUTCDay() + 6) % 7)); };
+function genMissions(periodType, periodKey, periodLabel, from, to, username, agg) {
+  const rng = mulberry32(hashSeed(`${username}|${periodType}|${periodKey}`));
+  const slots = MISSION_SLOTS[periodType];
+  return slots.map((difficulty) => {
+    const pool = MISSION_TEMPLATES[periodType].filter((t) => t.difficulty === difficulty);
+    const shuffled = [...pool];
+    for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+    const tpl = shuffled[0];
+    const progress = agg[tpl.metric] || 0;
+    return {
+      id: `${periodType}:${periodKey}:${difficulty}:${tpl.metric}:${tpl.target}`,
+      period: periodType, periodKey, periodLabel, from, to,
+      difficulty, xp: MISSION_XP[periodType][difficulty],
+      desc: tpl.text(tpl.target), metric: tpl.metric, unit: METRIC_UNIT[tpl.metric],
+      target: tpl.target, progress, completed: progress >= tpl.target,
+    };
+  });
+}
+function computeMissions(username, { books, logs, notes }, clientToday) {
+  const today = validDate(clientToday || '') ? clientToday : todayStr();
+  const dayAgg = new Map();
+  const day = (ds) => { let e = dayAgg.get(ds); if (!e) { e = { minutes: 0, pages: 0, sessions: 0, notes: 0, finished: 0, added: 0 }; dayAgg.set(ds, e); } return e; };
+  for (const l of logs) { const e = day(l.date); e.minutes += l.minutes; e.pages += l.pages; e.sessions += 1; }
+  for (const n of notes) day(n.created_at.slice(0, 10)).notes += 1;
+  for (const b of books) {
+    if (b.finished_at) day(b.finished_at).finished += 1;
+    day(b.created_at.slice(0, 10)).added += 1;
+  }
+  const aggRange = (from, to) => {
+    const agg = { minutes: 0, pages: 0, sessions: 0, notes: 0, finished: 0, added: 0, activeDays: 0 };
+    for (let ds = from; ds <= to; ds = addDaysDS(ds, 1)) {
+      const e = dayAgg.get(ds);
+      if (!e) continue;
+      agg.minutes += e.minutes; agg.pages += e.pages; agg.sessions += e.sessions;
+      agg.notes += e.notes; agg.finished += e.finished; agg.added += e.added;
+      if (e.sessions > 0) agg.activeDays += 1;
+      if (ds === to) break; // guard against malformed loops
+    }
+    return agg;
+  };
+  const monday = mondayOf(today);
+  const monthKey = today.slice(0, 7);
+  const monthFirst = monthKey + '-01';
+  const monthLast = fmtDS(new Date(Date.UTC(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)), 0)));
+  const current = {
+    daily: { periodLabel: parseDS(today).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }), items: genMissions('daily', today, '', today, today, username, aggRange(today, today)) },
+    weekly: { periodLabel: `Week of ${parseDS(monday).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`, items: genMissions('weekly', monday, '', monday, addDaysDS(monday, 6), username, aggRange(monday, addDaysDS(monday, 6))) },
+    monthly: { periodLabel: parseDS(monthFirst).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }), items: genMissions('monthly', monthKey, '', monthFirst, monthLast, username, aggRange(monthFirst, monthLast)) },
+  };
+  /* Historical mission XP: replay every period from first activity to today. */
+  let xp = 0;
+  const completed = { daily: 0, weekly: 0, monthly: 0 };
+  const firstDates = [...dayAgg.keys()].sort();
+  if (firstDates.length) {
+    const first = firstDates[0];
+    for (let ds = first; ds <= today; ds = addDaysDS(ds, 1)) {
+      for (const m of genMissions('daily', ds, '', ds, ds, username, dayAgg.get(ds) || { minutes: 0, pages: 0, sessions: 0, notes: 0, finished: 0, added: 0, activeDays: 0 })) {
+        if (m.completed) { xp += m.xp; completed.daily += 1; }
+      }
+      if (ds >= today) break;
+    }
+    for (let wk = mondayOf(first); wk <= monday; wk = addDaysDS(wk, 7)) {
+      for (const m of genMissions('weekly', wk, '', wk, addDaysDS(wk, 6), username, aggRange(wk, addDaysDS(wk, 6)))) {
+        if (m.completed) { xp += m.xp; completed.weekly += 1; }
+      }
+      if (wk >= monday) break;
+    }
+    const startMonth = first.slice(0, 7);
+    let y = Number(startMonth.slice(0, 4)), mo = Number(startMonth.slice(5, 7));
+    while (true) {
+      const key = `${y}-${String(mo).padStart(2, '0')}`;
+      const f = key + '-01';
+      const l = fmtDS(new Date(Date.UTC(y, mo, 0)));
+      for (const m of genMissions('monthly', key, '', f, l, username, aggRange(f, l))) {
+        if (m.completed) { xp += m.xp; completed.monthly += 1; }
+      }
+      if (key >= monthKey) break;
+      mo++; if (mo > 12) { mo = 1; y++; }
+    }
+  }
+  return { current, xp, completed };
+}
+
+function computeStats(username, clientToday = '') {
   const books = q.listBooks.all(username);
   const logs = q.listLogs.all(username);
   const notes = q.allNotes.all(username);
@@ -353,10 +506,17 @@ function computeStats(username) {
   for (const b of books) if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
   const authorCounts = {};
   for (const b of books) if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
+  const badges = earnedBadges(ctx);
+  const badgeXp = badges.filter((b) => b.earned).reduce((a, b) => a + (b.xp || 0), 0);
+  const missionData = computeMissions(username, { books, logs, notes }, clientToday);
+  const totalXp = xp.total + badgeXp + missionData.xp;
   return {
     totals: ctx,
-    xp, level: levelInfo(xp.total),
-    badges: earnedBadges(ctx),
+    xp: { ...xp, total: totalXp, badgeXp, missionXp: missionData.xp },
+    level: levelInfo(totalXp),
+    badges,
+    missions: missionData.current,
+    missionTotals: { xp: missionData.xp, completed: missionData.completed },
     calendar: byDate,
     byMonth,
     genres: Object.entries(genreCounts).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
@@ -691,7 +851,7 @@ const server = http.createServer(async (req, res) => {
         if (titleQ.trim().length < 2) return sendJson(res, 400, { error: 'Query minimal 2 karakter.' });
         return sendJson(res, 200, { results: await searchByTitle(titleQ.trim()) });
       }
-      if (p === '/api/stats' && req.method === 'GET') return sendJson(res, 200, computeStats(username));
+      if (p === '/api/stats' && req.method === 'GET') return sendJson(res, 200, computeStats(username, url.searchParams.get('today') || ''));
       if (p === '/api/recap' && req.method === 'GET') {
         const period = ['month', 'year', 'all'].includes(url.searchParams.get('period')) ? url.searchParams.get('period') : 'month';
         return sendJson(res, 200, computeRecap(username, period, url.searchParams.get('date') || ''));

@@ -79,6 +79,26 @@ main.view{max-width:1080px;margin:0 auto;padding:20px 16px 120px}
 .badge.earned{border:1px solid var(--amber);background:#fdf6e3;box-shadow:var(--shadow)}
 .badge.locked{opacity:.5;filter:grayscale(.7)}
 
+/* missions */
+.mission-group{margin-bottom:16px}
+.mission-group:last-child{margin-bottom:4px}
+.mission-group h3{margin:0 0 8px;font-size:1em}
+.mission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.mission-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
+.mission-card.completed{border-color:var(--amber);background:#fdf6e3}
+.mission-desc{font-weight:700;font-family:'Trebuchet MS',Verdana,sans-serif;font-size:.95em}
+.mission-meta{display:flex;gap:6px;align-items:center;margin:6px 0 8px;flex-wrap:wrap}
+.diff-chip{font-size:.72em;font-weight:800;font-family:'Trebuchet MS',Verdana,sans-serif;border-radius:999px;padding:2px 10px;text-transform:uppercase;letter-spacing:.4px}
+.diff-easy{background:#e3f2e4;color:var(--green)}
+.diff-normal{background:#e8effc;color:#2c4a8a}
+.diff-hard{background:#fdecea;color:#8c1d18}
+.mission-xp{font-size:.78em;font-weight:800;font-family:'Trebuchet MS',Verdana,sans-serif;color:#8a5a12;background:#fdf0d8;border-radius:999px;padding:2px 10px}
+.mission-done{margin-left:auto;font-weight:800;color:var(--green);font-family:'Trebuchet MS',Verdana,sans-serif;font-size:.85em}
+.mission-progress{height:8px;background:#efe8d8;border-radius:999px;overflow:hidden}
+.mission-progress>div{height:100%;background:var(--green)}
+.mission-card.completed .mission-progress>div{background:#e0a100}
+.mission-bar-text{font-size:.8em;color:var(--muted);margin-top:4px;font-family:'Trebuchet MS',Verdana,sans-serif}
+
 /* library */
 .lookup-row{display:flex;gap:10px;margin-bottom:10px}
 .lookup-row .grow{flex:1}
