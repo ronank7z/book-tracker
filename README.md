@@ -14,8 +14,9 @@ registration) — every member gets their own shelf. **SQLite** storage
   star rating, progress (`current_page / pages`), cover images.
 - **ISBN / ASIN lookup** — server looks up Google Books, falls back to
   OpenLibrary (`POST /api/books/lookup`). Also search by title/author.
-  ASINs that aren't ISBNs simply pre-fill the ASIN field when no metadata
-  exists online.
+  Kindle ASINs (not ISBNs, e.g. `B07YBTCMPH` → *The Perfect Son*) resolve
+  via Goodreads, then the Amazon product page, enriched from OpenLibrary;
+  the ASIN is always kept on the saved book.
 - **Manual metadata editing** — every field of every book is editable in the
   book form (title, author, ISBN, ASIN, publisher, year, pages, genre,
   language, cover URL, description, status, rating).

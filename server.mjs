@@ -366,13 +366,101 @@ function computeStats(username) {
   };
 }
 
-/* ---------------- ISBN / ASIN / title lookup ---------------- */
+/* ---------------- ISBN / ASIN / title lookup ----------------
+ * ISBN codes:        Google Books -> OpenLibrary /isbn
+ * ASIN-only codes    (e.g. Kindle B07YBTCMPH, not an ISBN):
+ *                    Goodreads (best effort — often bot-blocked)
+ *                    -> Amazon product page scrape (title/author/cover/pages)
+ *                    -> OpenLibrary title+author enrichment (ISBN/publisher/pages)
+ */
 async function fetchJson(url) {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'BookTracker/1.0' } });
     if (!r.ok) return null;
     return await r.json();
   } catch { return null; }
+}
+const BROWSER_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+  'Accept-Language': 'en-US,en;q=0.9',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+};
+async function fetchText(url, timeoutMs = 12000) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: BROWSER_HEADERS, redirect: 'follow' });
+    if (!r.ok) return null;
+    return await r.text();
+  } catch { return null; }
+}
+const decodeEntities = (s) => String(s || '')
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+const stripTags = (s) => decodeEntities(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+async function lookupGoodreads(code) {
+  const html = await fetchText(`https://www.goodreads.com/book/lookup/asin/${encodeURIComponent(code)}`);
+  if (!html) return null;
+  let title = decodeEntities((html.match(/property="og:title" content="([^"]+)"/) || [])[1] || '');
+  title = title.replace(/\s*\|\s*Goodreads\s*$/, '').trim();
+  if (!title || /page not found/i.test(title)) return null;
+  let author = decodeEntities((html.match(/class="authorName"[^>]*>(?:<[^>]+>)*([^<]+)/) || [])[1] || '').trim();
+  if (!author) {
+    const by = title.match(/^(.+?)\s+by\s+(.+)$/);
+    if (by) { title = by[1].trim(); author = by[2].trim(); }
+  }
+  if (/page not found/i.test(html.slice(0, 2000))) return null;
+  return { title, author, genre: '', language: '', isbn: '', asin: code, publisher: '', publishedYear: 0, pages: 0, coverUrl: (html.match(/property="og:image" content="([^"]+)"/) || [])[1] || '', description: decodeEntities((html.match(/property="og:description" content="([^"]+)"/) || [])[1] || '') };
+}
+async function lookupAmazon(code) {
+  for (const domain of ['www.amazon.co.uk', 'www.amazon.com', 'www.amazon.de', 'www.amazon.com.au', 'www.amazon.ca']) {
+    const html = await fetchText(`https://${domain}/dp/${encodeURIComponent(code)}`);
+    if (!html) continue;
+    const rawTitle = (html.match(/id="productTitle"[^>]*>([^<]+)</) || [])[1] || '';
+    const title = decodeEntities(rawTitle).trim();
+    if (!title || title.length < 2 || /robot|type the characters/i.test(html.slice(0, 3000))) continue;
+    const bylineIdx = html.indexOf('id="bylineInfo"');
+    const bylineGt = bylineIdx >= 0 ? html.indexOf('>', bylineIdx) : -1;
+    const bylineText = bylineGt >= 0 ? stripTags(html.slice(bylineGt, bylineGt + 1200)) : '';
+    const authorMatch = bylineText.match(/^by\s+(.+?)(?:\s*\(Author\)|\s*,|\s*$)/i);
+    const author = authorMatch ? authorMatch[1].replace(/\s*\(Author\)\s*$/, '').trim() : '';
+    const coverUrl = (html.match(/"large":\s*"(https:[^"]+)"/) || html.match(/data-old-hires="([^"]+)"/) || [])[1] || '';
+    const afterLabel = (label, len) => {
+      const i = html.search(new RegExp(`>\\s*${label}\\s*<`));
+      return i >= 0 ? stripTags(html.slice(i, i + len)) : '';
+    };
+    const pagesMatch = afterLabel('Print length', 2500).match(/([\d,]+)\s*pages/);
+    const yearMatch = afterLabel('Publication date', 600).match(/\b(19|20)\d\d\b/);
+    const langText = afterLabel('Language', 300);
+    const pubText = afterLabel('Publisher', 900);
+    const pubMatch = pubText.match(/^Publisher\s*:?\s*(.+?)(?:Publication date|ISBN|Language|Print length|$)/i);
+    return {
+      title, author, genre: '',
+      language: /^([A-Za-z ]{2,25})/.test(langText) ? langText.match(/^([A-Za-z ]{2,25})/)[1].trim() : '',
+      isbn: '', asin: code,
+      publisher: pubMatch ? decodeEntities(pubMatch[1]).replace(/;$/, '').trim() : '',
+      publishedYear: yearMatch ? parseInt(yearMatch[0], 10) : 0,
+      pages: pagesMatch ? parseInt(pagesMatch[1].replace(/,/g, ''), 10) : 0,
+      coverUrl: decodeEntities(coverUrl),
+      description: decodeEntities((html.match(/property="og:description" content="([^"]+)"/) || [])[1] || ''),
+    };
+  }
+  return null;
+}
+/* Fill missing ISBN/publisher/pages/genre from OpenLibrary title+author search. Never overwrites ASIN/title. */
+async function enrichFromOpenLibrary(book) {
+  if (book.isbn && book.pages && book.publisher) return book;
+  try {
+    const results = await searchByTitle(`${book.title} ${book.author || ''}`.trim());
+    const hit = results.find((r) => r.title.toLowerCase() === book.title.toLowerCase()) || results[0];
+    if (!hit) return book;
+    if (!book.author && hit.author) book.author = hit.author;
+    if (!book.isbn && hit.isbn) book.isbn = hit.isbn;
+    if (!book.pages && hit.pages) book.pages = hit.pages;
+    if (!book.publisher && hit.publisher) book.publisher = hit.publisher;
+    if (!book.publishedYear && hit.publishedYear) book.publishedYear = hit.publishedYear;
+    if (!book.genre && hit.genre && hit.genre.length < 40 && !hit.genre.includes('=')) book.genre = hit.genre;
+    if (!book.coverUrl && hit.coverUrl) book.coverUrl = hit.coverUrl;
+  } catch {}
+  return book;
 }
 function normCode(code) { return String(code || '').toUpperCase().replace(/[^A-Z0-9X]/g, ''); }
 async function lookupByCode(rawCode) {
@@ -381,7 +469,6 @@ async function lookupByCode(rawCode) {
   const isIsbn = /^\d{13}$/.test(code) || /^\d{9}[\dX]$/.test(code);
   const queries = [];
   if (isIsbn) queries.push(`isbn:${code}`);
-  queries.push(code); // ASIN (incl. ISBN-10-equal ASINs) as plain search
   for (const qstr of queries) {
     const gb = await fetchJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(qstr)}`);
     const item = gb?.items?.[0];
@@ -394,6 +481,28 @@ async function lookupByCode(rawCode) {
           title: v.title || '', author: (v.authors || []).join(', '), genre: (v.categories || [])[0] || '',
           language: v.language || '', isbn: ids.ISBN_13 || ids.ISBN_10 || (isIsbn ? code : ''),
           asin: /^\d{9}[\dX]$|^\d{13}$/.test(code) ? '' : code,
+          publisher: v.publisher || '', publishedYear: parseInt((String(v.publishedDate || '').match(/\d{4}/) || [''])[0], 10) || 0,
+          pages: v.pageCount || 0, coverUrl: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
+          description: v.description || '',
+        },
+      };
+    }
+  }
+  /* ASIN-only codes (e.g. Kindle B07YBTCMPH): Goodreads -> Amazon -> plain Google Books */
+  if (!isIsbn) {
+    const gr = await lookupGoodreads(code);
+    if (gr?.title) return { found: true, source: 'goodreads', code, book: await enrichFromOpenLibrary(gr) };
+    const amz = await lookupAmazon(code);
+    if (amz?.title) return { found: true, source: 'amazon', code, book: await enrichFromOpenLibrary(amz) };
+    const gbPlain = await fetchJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(code)}`);
+    const item = gbPlain?.items?.[0];
+    if (item?.volumeInfo) {
+      const v = item.volumeInfo;
+      return {
+        found: true, source: 'google-books', code,
+        book: {
+          title: v.title || '', author: (v.authors || []).join(', '), genre: (v.categories || [])[0] || '',
+          language: v.language || '', isbn: '', asin: code,
           publisher: v.publisher || '', publishedYear: parseInt((String(v.publishedDate || '').match(/\d{4}/) || [''])[0], 10) || 0,
           pages: v.pageCount || 0, coverUrl: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
           description: v.description || '',

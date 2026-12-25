@@ -311,7 +311,8 @@ async function doLookup() {
   try {
     const r = await api('/api/books/lookup', { method: 'POST', body: JSON.stringify({ code }) });
     if (r.found) {
-      toast(`Found via ${r.source === 'google-books' ? 'Google Books' : 'OpenLibrary'} ✓ — check & edit, then Save`);
+      const SRC = { 'google-books': 'Google Books', openlibrary: 'OpenLibrary', goodreads: 'Goodreads', amazon: 'Amazon' };
+      toast(`Found via ${SRC[r.source] || r.source} ✓ — check & edit, then Save`);
       openBookForm({ ...r.book, source: 'lookup' });
     } else {
       toast(r.error || 'Not found — fill the details manually.', true);
