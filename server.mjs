@@ -478,7 +478,12 @@ function computeStats(username, clientToday = '') {
   }
   const datesAsc = Object.keys(byDate).sort();
   const streaks = dateStreaks(datesAsc);
+  /* Reading habit: number of days with at least one log, current & longest
+   * streak, average pages per active day. */
+  const activeDays = datesAsc.length;
+  const avgPagesPerDay = activeDays ? Math.round(xp.pages / activeDays) : 0;
   const ctx = {
+    habit: { days: activeDays, current: streaks.current, longest: streaks.longest, avgPagesPerDay },
     books: books.length,
     finished: books.filter((b) => b.status === 'finished').length,
     reading: books.filter((b) => b.status === 'reading').length,

@@ -135,6 +135,10 @@ function goToDay(ds) {
           <div class="flex items-center gap-1 text-3xl font-extrabold"><Flame class="size-7" /> {{ s.totals.streaks.current }}</div>
           <div class="text-xs opacity-80">day streak · best {{ s.totals.streaks.longest }}</div>
         </div>
+        <div class="min-w-56 rounded-xl bg-black/20 p-4 text-center">
+          <div class="text-2xl font-extrabold">📖 {{ s.totals.habit.days }}</div>
+          <div class="text-xs opacity-80">days read · avg {{ s.totals.habit.avgPagesPerDay }}p/day</div>
+        </div>
       </CardContent>
     </Card>
 

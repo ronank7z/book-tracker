@@ -20,6 +20,7 @@ registration) — every member gets their own shelf. **SQLite** storage
 - **Manual metadata editing** — every field of every book is editable in the
   book form (title, author, ISBN, ASIN, publisher, year, pages, genre,
   language, cover URL, description, status, rating).
+- **Reading habit** tracked: days read, current/longest streak, avg pages per active day.
 - **Read log & calendar** — log sessions (date, minutes, pages, note).
   Month calendar heatmap (click a day to see/add its sessions), 🏁 marks
   finish days. Logging pages advances progress and auto-finishes a book.

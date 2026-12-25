@@ -31,6 +31,21 @@ function missionBar(m) {
     <Card>
       <CardHeader>
         <CardTitle>
+          📊 Reading habit
+          <span class="text-sm font-normal text-muted-foreground">
+            · {{ s.totals.habit.days }} days read · longest streak {{ s.totals.habit.longest }} · avg {{ s.totals.habit.avgPagesPerDay }}p/day
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Progress :model-value="s.totals.habit.days" :max="Math.max(1, s.totals.habit.longest > 0 ? s.totals.habit.longest : s.totals.habit.days)" />
+        <p class="mt-2 text-xs text-muted-foreground">Days with at least one reading log ({{ s.totals.habit.days }} total) · current streak {{ s.totals.habit.current }} · longest streak {{ s.totals.habit.longest }} · avg pages per active day {{ s.totals.habit.avgPagesPerDay }}.</p>
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle>
           🎯 Missions
           <span class="text-sm font-normal text-muted-foreground">
             · +{{ fmtNum(s.missionTotals?.xp || 0) }} XP earned from missions
