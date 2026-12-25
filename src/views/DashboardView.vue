@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Clock3, Trophy, Flame, Timer, Plus, ArrowRight } from 'lucide-vue-next';
+import { Clock3, Trophy, Flame, Timer, Plus, ArrowRight, BookPlus } from 'lucide-vue-next';
 import CalendarGrid from '@/components/CalendarGrid.vue';
-import { state, openDetail, openLogForm, startTimer } from '@/lib/store';
+import { state, openDetail, openLogForm, startTimer, openBookForm } from '@/lib/store';
 import { fmtMinutes, fmtNum, stars, STATUS_LABEL } from '@/lib/api';
 
 const s = computed(() => state.stats);
@@ -77,7 +77,10 @@ function goToDay(ds) {
           </div>
           <div v-else class="space-y-3">
             <p class="text-sm text-muted-foreground">No reading logged yet. Log a session or start the timer and your latest book will appear here.</p>
-            <Button size="sm" @click="openLogForm({})"><Plus /> Log session</Button>
+            <div class="flex flex-wrap gap-2">
+              <Button size="sm" @click="openLogForm({})"><Plus /> Log session</Button>
+              <Button size="sm" variant="outline" @click="openBookForm(null)"><BookPlus /> Add book</Button>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -115,7 +118,10 @@ function goToDay(ds) {
           </div>
           <div v-else class="space-y-3">
             <p class="text-sm text-muted-foreground">Your most-read book will appear here once you log some pages.</p>
-            <Button size="sm" variant="outline" @click="state.view = 'library'">📖 Go to Library</Button>
+            <div class="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" @click="state.view = 'library'">📖 Go to Library</Button>
+              <Button size="sm" variant="outline" @click="openBookForm(null)"><BookPlus /> Add book</Button>
+            </div>
           </div>
         </CardContent>
       </Card>

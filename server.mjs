@@ -946,14 +946,18 @@ const server = http.createServer(async (req, res) => {
           const minutes = Math.max(0, intOr(body.minutes, 0));
           const pages = Math.max(0, intOr(body.pages, 0));
           if (minutes === 0 && pages === 0) return sendJson(res, 400, { error: 'Isi menit atau halaman yang dibaca.' });
+          // Never let a log push progress past the book's total pages
+          // (read progress counts only remaining pages).
+          const remaining = book.pages > 0 ? Math.max(0, book.pages - book.current_page) : pages;
+          const clampedPages = Math.min(pages, remaining);
           const info = db.prepare('INSERT INTO logs (username, book_id, date, minutes, pages, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            .run(username, id, date, minutes, pages, str(body.note, 1000), nowISO());
+            .run(username, id, date, minutes, clampedPages, str(body.note, 1000), nowISO());
           // advance reading progress + auto-finish
-          let newPage = book.current_page + pages;
+          let newPage = book.current_page + clampedPages;
           let status = book.status;
           let finishedAt = book.finished_at;
           if (book.pages > 0 && newPage >= book.pages) { newPage = book.pages; if (status === 'reading' || status === 'want') { status = 'finished'; finishedAt = date; } }
-          if (status === 'want' && pages > 0) status = 'reading';
+          if (status === 'want' && clampedPages > 0) status = 'reading';
           db.prepare('UPDATE books SET current_page = ?, status = ?, started_at = COALESCE(started_at, ?), finished_at = ?, updated_at = ? WHERE id = ?')
             .run(newPage, status, date, finishedAt, nowISO(), id);
           const stats = computeStats(username);

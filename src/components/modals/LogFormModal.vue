@@ -15,6 +15,7 @@ const open = computed({
 const error = ref('');
 const form = ref({ bookId: '', date: todayStr(), minutes: '', pages: '', note: '' });
 
+const prevBookId = ref('');
 watch(open, (isOpen) => {
   if (!isOpen) return;
   const p = state.modal.log.preset || {};
@@ -28,10 +29,27 @@ watch(open, (isOpen) => {
     bookId,
     date: p.date || todayStr(),
     minutes: p.minutes ?? '',
-    pages: p.pages ?? '',
+    pages: '',
     note: '',
   };
   error.value = '';
+  prevBookId.value = bookId;
+  // Pre-fill "read pages" with the book's remaining pages
+  // (total pages − current progress), so the log advances progress
+  // without self-counting (auto-finish happens when remaining hits 0).
+  const book = state.books.find((b) => String(b.id) === bookId);
+  if (book && book.pages > 0) {
+    const remaining = Math.max(0, book.pages - book.currentPage);
+    form.value.pages = String(remaining);
+  }
+});
+watch(() => form.bookId, (id) => {
+  if (id === prevBookId.value) return;
+  const book = state.books.find((b) => String(b.id) === id);
+  if (book && book.pages > 0) {
+    const remaining = Math.max(0, book.pages - book.currentPage);
+    if (form.value.pages === '' || form.value.pages === '0') form.value.pages = String(remaining);
+  }
 });
 
 async function submit() {
