@@ -888,7 +888,29 @@ const server = http.createServer(async (req, res) => {
       }
       const logDel = p.match(/^\/api\/logs\/(\d+)$/);
       if (logDel && req.method === 'DELETE') {
-        db.prepare('DELETE FROM logs WHERE id = ? AND username = ?').run(logDel[1], username);
+        const delId = logDel[1];
+        const del = db.prepare('SELECT * FROM logs WHERE id = ? AND username = ?').get(delId, username);
+        if (!del) return sendJson(res, 404, { error: 'Sesi tidak ditemukan.' });
+        db.prepare('DELETE FROM logs WHERE id = ? AND username = ?').run(delId, username);
+        // Recompute the book's progress from the remaining logs so the
+        // book no longer counts pages from the deleted session.
+        if (del.book_id) {
+          const sumRow = db.prepare('SELECT COALESCE(SUM(pages), 0) AS s FROM logs WHERE book_id = ?').get(del.book_id);
+          const book = q.getBook.get(del.book_id, username);
+          if (book) {
+            let currentPage = Math.min(Number(sumRow ? sumRow.s : 0) || 0, book.pages > 0 ? book.pages : Infinity);
+            let status = book.status;
+            let finishedAt = book.finished_at;
+            if (book.pages > 0 && currentPage >= book.pages) {
+              if (status !== 'finished') { status = 'finished'; finishedAt = book.finished_at || todayStr(); }
+            } else if (status === 'finished') {
+              status = 'reading';
+              finishedAt = null;
+            }
+            db.prepare('UPDATE books SET current_page = ?, status = ?, finished_at = ?, updated_at = ? WHERE id = ?')
+              .run(currentPage, status, finishedAt, nowISO(), del.book_id);
+          }
+        }
         return sendJson(res, 200, { ok: true });
       }
       if (p === '/api/notes' && req.method === 'POST') {
