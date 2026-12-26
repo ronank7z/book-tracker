@@ -110,7 +110,7 @@ function metaRows(b) {
               <span v-if="book.rating" class="text-amber-500">{{ stars(book.rating) }}</span>
             </div>
             <Progress v-if="book.pages > 0" :model-value="book.currentPage" :max="book.pages" />
-            <p v-if="book.description" class="text-sm">{{ book.description }}</p>
+            <p v-if="book.description" class="break-words text-sm">{{ book.description }}</p>
             <div class="flex flex-wrap gap-2 pt-1">
               <Button size="sm" @click="open = false; startTimer(book.id)"><Timer /> Start/read timer</Button>
               <Button size="sm" variant="outline" @click="openLogForm({ bookId: book.id })"><Plus /> Log session</Button>
@@ -119,12 +119,12 @@ function metaRows(b) {
           </div>
         </div>
 
-        <div class="overflow-hidden rounded-md border">
-          <table class="w-full text-sm">
+        <div class="max-w-full overflow-x-auto rounded-md border">
+          <table class="w-full min-w-[16rem] text-sm">
             <tbody>
               <tr v-for="[k, v] in metaRows(book)" :key="k" class="border-b last:border-0">
-                <td class="w-32 bg-muted/50 px-3 py-1.5 font-medium text-muted-foreground">{{ k }}</td>
-                <td class="px-3 py-1.5">{{ v }}</td>
+                <td class="w-32 shrink-0 whitespace-nowrap bg-muted/50 px-3 py-1.5 font-medium text-muted-foreground">{{ k }}</td>
+                <td class="break-words px-3 py-1.5">{{ v }}</td>
               </tr>
             </tbody>
           </table>

@@ -63,7 +63,7 @@ function missionBar(m) {
               class="rounded-lg border p-4"
               :class="m.completed && 'border-amber-400 bg-amber-50'"
             >
-              <div class="font-semibold leading-snug">{{ m.desc }}</div>
+              <div class="break-words font-semibold leading-snug">{{ m.desc }}</div>
               <div class="mt-2 flex flex-wrap items-center gap-1.5">
                 <Badge :variant="DIFF[m.difficulty]?.variant || 'secondary'">{{ DIFF[m.difficulty]?.label || m.difficulty }}</Badge>
                 <Badge variant="outline" class="border-amber-300 bg-amber-50 text-amber-800">+{{ m.xp }} XP</Badge>

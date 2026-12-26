@@ -231,7 +231,7 @@ function goToDay(ds) {
             <div v-if="s.recentLogs.length" class="divide-y">
               <div v-for="l in s.recentLogs" :key="l.id" class="flex items-baseline gap-3 py-2">
                 <span class="whitespace-nowrap text-sm font-semibold">{{ l.date }}</span>
-                <span class="text-sm"><b>{{ l.bookTitle }}</b> — {{ l.minutes ? fmtMinutes(l.minutes) : '' }}<span v-if="l.minutes && l.pages"> · </span>{{ l.pages ? `${l.pages}p` : '' }}<span v-if="l.note" class="text-muted-foreground"> “{{ l.note }}”</span></span>
+                <span class="min-w-0 break-words text-sm"><b>{{ l.bookTitle }}</b> — {{ l.minutes ? fmtMinutes(l.minutes) : '' }}<span v-if="l.minutes && l.pages"> · </span>{{ l.pages ? `${l.pages}p` : '' }}<span v-if="l.note" class="text-muted-foreground"> “{{ l.note }}”</span></span>
               </div>
             </div>
             <p v-else class="text-sm text-muted-foreground">No sessions yet — start the timer or log a session.</p>

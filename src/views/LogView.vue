@@ -67,7 +67,7 @@ function logLine(l) {
           <h3 class="font-semibold">{{ selectedDay }} <span v-if="selectedDay === todayStr()" class="text-sm font-normal text-muted-foreground">(today)</span></h3>
           <div v-if="dayLogs.length" class="divide-y rounded-lg border">
             <div v-for="l in dayLogs" :key="l.id" class="flex items-start gap-3 px-3 py-2">
-              <div class="flex-1 text-sm">
+              <div class="min-w-0 flex-1 break-words text-sm">
                 <b>{{ l.bookTitle }}</b> — {{ logLine(l) }}
                 <span v-if="l.note" class="block text-muted-foreground">“{{ l.note }}”</span>
               </div>
@@ -90,7 +90,7 @@ function logLine(l) {
         <div v-if="state.logs.length" class="divide-y">
           <div v-for="l in state.logs.slice(0, 60)" :key="l.id" class="flex items-start gap-3 py-2">
             <span class="whitespace-nowrap text-sm font-semibold">{{ l.date }}</span>
-            <span class="flex-1 text-sm">
+            <span class="min-w-0 flex-1 break-words text-sm">
               <b>{{ l.bookTitle }}</b> — {{ logLine(l) }}
               <span v-if="l.note" class="text-muted-foreground"> “{{ l.note }}”</span>
             </span>
