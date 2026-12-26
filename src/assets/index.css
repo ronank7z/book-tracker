@@ -36,3 +36,62 @@
 .cal-lv3 { background: #a5d69a; }
 .cal-lv4 { background: #74bc63; color: #fff; }
 .cal-lv5 { background: hsl(var(--primary)); color: #fff; }
+
+/* animated bookshelf */
+@keyframes book-drop {
+  0%   { opacity: 0; transform: translateY(-38px) rotate(-8deg); }
+  65%  { opacity: 1; transform: translateY(4px) rotate(1.5deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+@keyframes shelf-glow {
+  0%, 100% { opacity: .35; }
+  50%      { opacity: .7; }
+}
+.shelf-book {
+  animation: book-drop .55s cubic-bezier(.22,1,.36,1) both;
+  transform-origin: bottom center;
+  transition: transform .28s cubic-bezier(.2,.9,.3,1.25), box-shadow .25s ease, filter .25s ease;
+}
+.shelf-book:hover,
+.shelf-book:focus-visible {
+  transform: translateY(-16px) rotate(-3deg) scale(1.05);
+  box-shadow: 0 18px 26px rgba(0, 0, 0, .32), 0 3px 6px rgba(0, 0, 0, .2);
+  z-index: 20;
+  filter: brightness(1.06);
+  outline: none;
+}
+.shelf-book::before {
+  /* spine hinge highlight */
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: linear-gradient(90deg, rgba(0,0,0,.38), rgba(255,255,255,.18), rgba(0,0,0,.22));
+  pointer-events: none;
+}
+.shelf-book::after {
+  /* subtle top/bottom edge shimmer */
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: rgba(255, 255, 255, .25);
+  pointer-events: none;
+}
+.shelf-plank {
+  background: linear-gradient(180deg, #b07a44 0%, #8b5a2b 38%, #6f4520 100%);
+  box-shadow: 0 8px 14px rgba(40, 22, 8, .32), inset 0 2px 0 rgba(255, 225, 175, .35);
+}
+.shelf-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 235, 195, .35), transparent 70%),
+    linear-gradient(180deg, #efe4ce 0%, #e6d5b8 100%);
+}
+.shelf-glow-layer {
+  animation: shelf-glow 6s ease-in-out infinite;
+  background: radial-gradient(ellipse at 50% 100%, rgba(245, 184, 76, .25), transparent 65%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-book { animation: none; transition: none; }
+  .shelf-glow-layer { animation: none; }
+}

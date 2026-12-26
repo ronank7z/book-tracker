@@ -3,11 +3,13 @@ import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Search, Plus, BookPlus } from 'lucide-vue-next';
+import { Search, Plus, BookPlus, LayoutGrid, Library } from 'lucide-vue-next';
 import BookCard from '@/components/BookCard.vue';
+import AnimatedBookshelf from '@/components/AnimatedBookshelf.vue';
 import { api, SRC_LABELS } from '@/lib/api';
 import { state, toast, openBookForm, openDetail, openLogForm, startTimer } from '@/lib/store';
 
+const displayMode = ref('shelf');
 const code = ref('');
 const titleQuery = ref('');
 const looking = ref(false);
@@ -120,8 +122,24 @@ async function doTitleSearch() {
               {{ label }}
             </Button>
           </div>
+          <div class="flex gap-1 rounded-md border p-0.5">
+            <Button size="sm" :variant="displayMode === 'shelf' ? 'secondary' : 'ghost'" class="h-7 px-2" @click="displayMode = 'shelf'">
+              <Library class="size-4" /> Shelf
+            </Button>
+            <Button size="sm" :variant="displayMode === 'cards' ? 'secondary' : 'ghost'" class="h-7 px-2" @click="displayMode = 'cards'">
+              <LayoutGrid class="size-4" /> Cards
+            </Button>
+          </div>
         </div>
-        <div v-if="filtered.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <AnimatedBookshelf
+          v-if="filtered.length && displayMode === 'shelf'"
+          :books="filtered"
+          @detail="openDetail"
+          @edit="(id) => openBookForm(state.books.find((x) => x.id === id))"
+          @log="(id) => openLogForm({ bookId: id })"
+          @timer="startTimer"
+        />
+        <div v-else-if="filtered.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <BookCard
             v-for="b in filtered"
             :key="b.id"
