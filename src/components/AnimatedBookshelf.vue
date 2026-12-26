@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Timer, Plus, Pencil } from 'lucide-vue-next';
@@ -8,7 +8,13 @@ import { STATUS_LABEL, fmtNum, stars } from '@/lib/api';
 const props = defineProps({ books: { type: Array, required: true } });
 const emit = defineEmits(['detail', 'edit', 'log', 'timer']);
 
-const PER_SHELF = 7;
+const perShelf = ref(7);
+function updatePerShelf() {
+  perShelf.value = window.innerWidth < 480 ? 4 : window.innerWidth < 780 ? 5 : 7;
+}
+onMounted(() => { updatePerShelf(); window.addEventListener('resize', updatePerShelf); });
+onUnmounted(() => window.removeEventListener('resize', updatePerShelf));
+
 const PALETTES = [
   ['#1f4e3d', '#2e7d5b'], ['#7c2d12', '#b45309'], ['#1e3a8a', '#2563eb'],
   ['#581c87', '#7e22ce'], ['#831843', '#be185d'], ['#164e63', '#0891b2'],
@@ -22,8 +28,8 @@ function hash(s) {
 }
 const shelves = computed(() => {
   const rows = [];
-  for (let i = 0; i < props.books.length; i += PER_SHELF) {
-    rows.push(props.books.slice(i, i + PER_SHELF).map((book, j) => {
+  for (let i = 0; i < props.books.length; i += perShelf.value) {
+    rows.push(props.books.slice(i, i + perShelf.value).map((book, j) => {
       const idx = i + j;
       const [dark, light] = PALETTES[hash(book.title + book.author) % PALETTES.length];
       const pages = Number(book.pages) || 0;
@@ -100,7 +106,10 @@ const statusVariant = { want: 'secondary', reading: 'default', finished: 'outlin
 
             <!-- hover popover card with quick actions -->
             <span
-              class="pointer-events-none absolute bottom-[calc(100%+14px)] left-1/2 z-30 w-56 -translate-x-1/2 rounded-lg border bg-card p-3 text-left text-card-foreground opacity-0 shadow-xl transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-visible:pointer-events-auto group-focus-visible:opacity-100"
+              :class="[
+                'pointer-events-none absolute bottom-[calc(100%+14px)] z-30 w-52 max-w-[82vw] rounded-lg border bg-card p-3 text-left text-card-foreground opacity-0 shadow-xl transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-visible:pointer-events-auto group-focus-visible:opacity-100',
+                j === 0 ? 'left-0' : j === row.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+              ]"
               @click.stop
             >
               <span class="block truncate text-sm font-bold leading-tight">{{ item.book.title }}</span>

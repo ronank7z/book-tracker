@@ -91,6 +91,11 @@
   animation: shelf-glow 6s ease-in-out infinite;
   background: radial-gradient(ellipse at 50% 100%, rgba(245, 184, 76, .25), transparent 65%);
 }
+@media (max-width: 520px) {
+  .shelf-book { width: 42px !important; height: 150px !important; padding-left: 3px !important; padding-right: 3px !important; }
+  .shelf-book span[style*="vertical-rl"] { font-size: 10px !important; max-height: 110px !important; }
+  .shelf-backdrop { padding-left: 6px !important; padding-right: 6px !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .shelf-book { animation: none; transition: none; }
   .shelf-glow-layer { animation: none; }
