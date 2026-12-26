@@ -6,12 +6,13 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Home, BookOpen, CalendarDays, Trophy, Image as ImageIcon, KeyRound, LogOut } from 'lucide-vue-next';
+import { Home, BookOpen, CalendarDays, Trophy, Image as ImageIcon, Sparkles, KeyRound, LogOut } from 'lucide-vue-next';
 import DashboardView from '@/views/DashboardView.vue';
 import LibraryView from '@/views/LibraryView.vue';
 import LogView from '@/views/LogView.vue';
 import ProgressView from '@/views/ProgressView.vue';
 import RecapView from '@/views/RecapView.vue';
+import WrappedView from '@/views/WrappedView.vue';
 import TimerPanel from '@/components/TimerPanel.vue';
 import Toasts from '@/components/Toasts.vue';
 import BookFormModal from '@/components/modals/BookFormModal.vue';
@@ -119,6 +120,7 @@ onMounted(async () => {
             <TabsTrigger value="log"><CalendarDays class="mr-1.5 size-4" /><span class="hidden sm:inline">Read Log</span></TabsTrigger>
             <TabsTrigger value="progress"><Trophy class="mr-1.5 size-4" /><span class="hidden sm:inline">Progress</span></TabsTrigger>
             <TabsTrigger value="recap"><ImageIcon class="mr-1.5 size-4" /><span class="hidden sm:inline">Recap</span></TabsTrigger>
+            <TabsTrigger value="wrapped"><Sparkles class="mr-1.5 size-4" /><span class="hidden sm:inline">Wrapped</span></TabsTrigger>
           </TabsList>
         </Tabs>
         <div class="ml-auto flex items-center gap-2">
@@ -139,6 +141,7 @@ onMounted(async () => {
         <TabsContent value="log"><LogView /></TabsContent>
         <TabsContent value="progress"><ProgressView /></TabsContent>
         <TabsContent value="recap"><RecapView /></TabsContent>
+        <TabsContent value="wrapped"><WrappedView /></TabsContent>
       </Tabs>
     </main>
 

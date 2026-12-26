@@ -789,6 +789,64 @@ function computeRecap(username, period, anchorDateStr) {
   };
 }
 
+/* ---------------- reading wrapped (year in review story) ---------------- */
+function computeWrapped(username, rawYear, clientToday = '') {
+  const today = validDate(clientToday || '') ? clientToday : todayStr();
+  const year = Math.min(2100, Math.max(1900, intOr(rawYear, Number(today.slice(0, 4)))));
+  const fromS = `${year}-01-01`;
+  const toS = `${year}-12-31`;
+  const logs = q.listLogs.all(username).filter((l) => l.date >= fromS && l.date <= toS);
+  const allBooks = q.listBooks.all(username);
+  const booksById = new Map(allBooks.map((b) => [b.id, b]));
+  const allNotes = q.allNotes.all(username);
+  const notes = allNotes.filter((n) => n.created_at.slice(0, 10) >= fromS && n.created_at.slice(0, 10) <= toS);
+  const finished = allBooks.filter((b) => b.status === 'finished' && b.finished_at && b.finished_at >= fromS && b.finished_at <= toS);
+  const byBook = new Map();
+  const byDate = new Map();
+  const byMonth = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, pages: 0, minutes: 0, sessions: 0 }));
+  for (const l of logs) {
+    const e = byBook.get(l.book_id) || { title: l.book_title, author: l.book_author, pages: 0, minutes: 0, sessions: 0 };
+    e.pages += l.pages; e.minutes += l.minutes; e.sessions += 1;
+    byBook.set(l.book_id, e);
+    const d = byDate.get(l.date) || { minutes: 0, pages: 0, sessions: 0 };
+    d.minutes += l.minutes; d.pages += l.pages; d.sessions += 1;
+    byDate.set(l.date, d);
+    const mo = byMonth[Number(l.date.slice(5, 7)) - 1];
+    mo.pages += l.pages; mo.minutes += l.minutes; mo.sessions += 1;
+  }
+  const datesAsc = [...byDate.keys()].sort();
+  const streaks = dateStreaks(datesAsc);
+  let bestDay = null;
+  for (const [date, v] of byDate) if (!bestDay || v.pages > bestDay.pages || (v.pages === bestDay.pages && v.minutes > bestDay.minutes)) bestDay = { date, ...v };
+  const minutes = logs.reduce((a, l) => a + l.minutes, 0);
+  const pages = logs.reduce((a, l) => a + l.pages, 0);
+  const level = computeStats(username, toS <= today ? toS : today).level;
+  const genreCounts = {};
+  for (const b of finished) if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
+  const authorCounts = {};
+  for (const b of finished) if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
+  return {
+    year, username, from: fromS, to: toS, generatedAt: nowISO(),
+    totals: {
+      pages, minutes, sessions: logs.length, notes: notes.length,
+      activeDays: datesAsc.length, booksFinished: finished.length,
+      booksAdded: allBooks.filter((b) => b.created_at.slice(0, 10) >= fromS && b.created_at.slice(0, 10) <= toS).length,
+      avgPagesPerActiveDay: datesAsc.length ? Math.round(pages / datesAsc.length) : 0,
+      xp: minutes + pages * 2 + finished.length * 50 + notes.length * 5,
+      bestDay,
+      firstDay: datesAsc[0] || null,
+      lastDay: datesAsc[datesAsc.length - 1] || null,
+    },
+    streaks,
+    level,
+    finishedTitles: finished.map((b) => b.title),
+    topBooks: [...byBook.values()].sort((a, b) => (b.pages - a.pages) || (b.minutes - a.minutes)).slice(0, 5),
+    genres: Object.entries(genreCounts).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5),
+    topAuthors: Object.entries(authorCounts).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5),
+    byMonth,
+  };
+}
+
 /* ---------------- static files ---------------- */
 function serveFile(res, urlPath) {
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
@@ -882,6 +940,9 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/recap' && req.method === 'GET') {
         const period = ['month', 'year', 'all'].includes(url.searchParams.get('period')) ? url.searchParams.get('period') : 'month';
         return sendJson(res, 200, computeRecap(username, period, url.searchParams.get('date') || ''));
+      }
+      if (p === '/api/wrapped' && req.method === 'GET') {
+        return sendJson(res, 200, computeWrapped(username, url.searchParams.get('year') || '', url.searchParams.get('today') || ''));
       }
       if (p === '/api/logs' && req.method === 'GET') {
         return sendJson(res, 200, { logs: q.listLogs.all(username).map(logOut) });
