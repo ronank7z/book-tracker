@@ -36,6 +36,7 @@ registration) — every member gets their own shelf. **SQLite** storage
   monthly (200–400 XP) missions at easy/normal/hard difficulty, with live
   progress bars. Completing a mission or earning a badge awards its XP
   automatically. Levels Novice Reader → Legend of the Library, 20 badges.
+- **Reading Wrapped** — 7-slide year-in-review story (pages, books finished, reading habit/streak, top book, genres & authors, monthly pages chart), with year switcher, keyboard arrows and a shareable Wrapped PNG card (`GET /api/wrapped?year=YYYY`).
 - **Shareable recap card** — pick month / year / all-time, get a 1080×1350
   PNG card (canvas-generated) with your stats, top books and level.
   Download it or use the native share sheet.
