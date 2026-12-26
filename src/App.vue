@@ -109,12 +109,12 @@ onMounted(async () => {
   </div>
 
   <!-- App shell -->
-  <div v-else class="min-h-screen">
+  <div v-else class="min-h-screen overflow-x-hidden">
     <header class="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-2.5">
         <div class="font-extrabold text-primary">📚 BookTracker</div>
-        <Tabs v-model="view">
-          <TabsList>
+        <Tabs v-model="view" class="max-w-full overflow-x-auto">
+          <TabsList class="max-w-full">
             <TabsTrigger value="dashboard"><Home class="mr-1.5 size-4" /><span class="hidden sm:inline">Dashboard</span></TabsTrigger>
             <TabsTrigger value="library"><BookOpen class="mr-1.5 size-4" /><span class="hidden sm:inline">Library</span></TabsTrigger>
             <TabsTrigger value="log"><CalendarDays class="mr-1.5 size-4" /><span class="hidden sm:inline">Read Log</span></TabsTrigger>
